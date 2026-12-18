@@ -911,3 +911,33 @@ body { animation: medoReveal .7s ease both; }
   padding: 2px 4px;
   max-width: 180px;
 }
+
+/* Informational dialog for apps Discord lists without an executable name */
+.info-modal { border: 1px solid #a855f755; box-shadow: 0 18px 50px rgba(6, 8, 26, 0.75), 0 0 0 1px rgba(168, 85, 247, 0.08); }
+.info-modal-header { background: linear-gradient(100deg, #241a4d 0%, #141a3d 100%); border-bottom: 1px solid #7b6ac033; }
+.info-modal-title { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; }
+.info-badge {
+  width: 22px; height: 22px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 800; font-style: italic; line-height: 1;
+  color: #0b0a1f;
+  background: linear-gradient(135deg, #f1c40f, #a855f7);
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.45);
+  flex: 0 0 auto;
+}
+.info-modal-body { padding: 20px 22px 22px; }
+.info-modal-game { color: #ffffff; font-weight: 700; font-size: 16px; margin-bottom: 8px; }
+.info-modal-lead { color: #cbb6ff; font-weight: 600; font-size: 13px; margin-bottom: 10px; }
+.info-modal-note { color: var(--text-muted); font-size: 13px; line-height: 1.5; margin-bottom: 6px; }
+.info-modal-label { display: block; color: var(--text-muted); font-size: 12px; margin: 14px 0 6px; }
+.info-modal-input { height: 44px; padding-left: 14px; }
+.rtl .info-modal-input { padding-left: 10px; padding-right: 36px; }
+.info-modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+.rtl .info-modal-actions { justify-content: flex-start; }
+.btn-ghost {
+  background: transparent; border: 1px solid rgba(255, 255, 255, 0.18);
+  color: var(--text-normal); border-radius: 10px; padding: 0 18px;
+  min-height: 44px; font-weight: 600; font-size: 14px; cursor: pointer;
+}
+.btn-ghost:hover { border-color: var(--brand); color: #ffffff; }
+.info-modal-confirm { width: auto; min-width: 132px; min-height: 44px; height: auto; padding: 0 22px; font-size: 14px; justify-content: center; }

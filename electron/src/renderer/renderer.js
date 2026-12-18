@@ -38,9 +38,9 @@ const translations = {
     databaseRefreshing: 'Refreshing…', starting: 'Starting…', stopping: 'Stopping…', launchFailed: 'Could not start {name}: {error}', processStarted: 'Started {name}.',
     alreadyRunning: '{name} is already running.', processTerminated: 'Game session stopped.', processExited: 'Game session ended.',
     processStopFailed: 'Could not stop {name}.', updateProgress: 'Downloading update… {percent}% ({transferred} / {total}){speed}',
-    downloadComplete: 'Download complete. Installing…', detectionTitle: 'Detection System Warning', detectionIntro: 'This app uses Discord’s newer detection method.',
-    detectionNoExe: 'Discord does not publish an executable filename for this app.', detectionFallback: 'The launcher will report this game to Discord directly, so it shows as playing without one. The executable below is optional.',
-    executableOptional: 'Executable filename (optional)', executableExample: 'Example: FC27.exe', cancel: 'Cancel', confirmAdd: 'Add Game',
+    downloadComplete: 'Download complete. Installing…', detectionTitle: 'Discord Direct Reporting', detectionIntro: 'Supported through the Discord connection.',
+    detectionNoExe: 'Discord lists this app without an executable name.', detectionFallback: 'The launcher reports it to Discord directly, so it shows as playing. The executable field below is optional.',
+    executableOptional: 'Executable name (optional)', executableExample: 'Example: FC27.exe', cancel: 'Cancel', confirmAdd: 'Add game',
     databaseError: 'Could not load the database: {error}', syncError: 'Could not refresh the database.', copyFailed: 'Could not copy the link.',
     updateError: 'Update error: {error}',
     closeGamesQuestion: 'Fake game sessions are still running. Choose what should happen when the launcher closes.',
@@ -87,8 +87,8 @@ const translations = {
     databaseRefreshing: 'جارٍ التحديث…', starting: 'جارٍ التشغيل…', stopping: 'جارٍ الإيقاف…', launchFailed: 'تعذر تشغيل {name}: {error}', processStarted: 'بدأت جلسة {name}.',
     alreadyRunning: 'جلسة {name} تعمل بالفعل.', processTerminated: 'تم إيقاف جلسة اللعبة.', processExited: 'انتهت جلسة اللعبة.',
     processStopFailed: 'تعذر إيقاف {name}.', updateProgress: 'جارٍ تنزيل التحديث… {percent}% ({transferred} / {total}){speed}',
-    downloadComplete: 'اكتمل التنزيل. جارٍ التثبيت…', detectionTitle: 'تنبيه آلية الاكتشاف', detectionIntro: 'يستخدم هذا التطبيق آلية الاكتشاف الأحدث في Discord.',
-    detectionNoExe: 'ديسكورد مش بينشر اسم ملف تنفيذي للتطبيق ده.', detectionFallback: 'المشغّل هيبلّغ ديسكورد عن اللعبة مباشرة، فهتظهر كأنها تعمل من غير اسم ملف. خانة الملف التنفيذي تحت اختيارية.',
+    downloadComplete: 'اكتمل التنزيل. جارٍ التثبيت…', detectionTitle: 'إبلاغ مباشر لديسكورد', detectionIntro: 'مدعومة عن طريق الاتصال المباشر بديسكورد.',
+    detectionNoExe: 'ديسكورد بيعرض التطبيق ده من غير اسم ملف تنفيذي.', detectionFallback: 'المشغّل بيبلّغ ديسكورد عنه مباشرة، فهيظهر كأنه شغال. خانة الملف التنفيذي تحت اختيارية.',
     executableOptional: 'اسم الملف التنفيذي (اختياري)', executableExample: 'مثال: FC27.exe', cancel: 'إلغاء', confirmAdd: 'إضافة اللعبة',
     databaseError: 'تعذر تحميل قاعدة البيانات: {error}', syncError: 'تعذر تحديث قاعدة البيانات.', copyFailed: 'تعذر نسخ الرابط.',
     updateError: 'خطأ في التحديث: {error}',
@@ -849,6 +849,7 @@ function promptDetectionWarning(game) {
 
     if (!modal) return resolve({ proceed: true, exe: '' });
 
+    setText('#warningGameName', game?.name || '');
     modal.style.display = 'flex';
     if (exeInput) {
       exeInput.value = '';
