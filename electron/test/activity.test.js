@@ -96,6 +96,20 @@ test('a typed id wins over the library id, which wins over the cached catalog', 
   );
 });
 
+test('an application id above 2^53 reaches Discord as the exact digits', async t => {
+  const bigId = '1531874756096295054';
+  assert.notEqual(bigId, String(Number(bigId)));
+
+  const { reporter, behaviour } = makeReporter();
+  t.after(() => reporter.dispose());
+
+  reporter.report('id::game.exe', { appId: bigId, name: 'EA Sports FC 27' });
+  await wait(20);
+
+  assert.equal(behaviour.clients[0].options.clientId, bigId);
+  assert.equal(reporter.status('id::game.exe').appId, bigId);
+});
+
 test('reporting a game connects with its id and sets the activity', async t => {
   const { reporter, behaviour } = makeReporter();
   t.after(() => reporter.dispose());

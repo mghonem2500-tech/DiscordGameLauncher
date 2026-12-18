@@ -1,7 +1,14 @@
+// Discord sends application ids as JSON strings today. If an id ever arrives as
+// a bare number it would be rounded by JSON.parse, because Discord ids are
+// larger than Number.MAX_SAFE_INTEGER, so quote any long integer literal first.
+function protectLargeIntegers(text) {
+  return String(text).replace(/([:\[,]\s*)(\d{16,})(?=\s*[,\]}])/g, '$1"$2"');
+}
+
 function parseGameList(text) {
   let games;
   try {
-    games = JSON.parse(String(text));
+    games = JSON.parse(protectLargeIntegers(text));
   } catch {
     const error = new Error('The game database response is not valid JSON.');
     error.code = 'invalid-json';
@@ -28,4 +35,4 @@ function parseGameList(text) {
   return games;
 }
 
-module.exports = { parseGameList };
+module.exports = { parseGameList, protectLargeIntegers };

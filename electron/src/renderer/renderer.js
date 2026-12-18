@@ -48,7 +48,7 @@ const translations = {
     closeFailureTitle: 'Could not stop every session', closeFailure: 'Could not stop: {games}. The launcher will remain open.', ok: 'OK',
     favoriteYes: 'Yes', favoriteNo: 'No', runningYes: 'Yes', runningNo: 'No',
     downloadCopyDone: 'Copied',
-    activityLabel: 'Discord Activity', activityReported: 'Shown as playing in Discord', activityWaiting: 'Waiting for Discord to answer',
+    activityLabel: 'Discord Activity', activityReported: 'Discord accepted the activity', activityWaiting: 'Waiting for Discord to answer',
     activityFailed: 'Not reported: {error}', activityReady: 'Ready when launched', activityNoId: 'No app id — placeholder name only',
     setAppId: 'Set Discord App ID…', appIdTitle: 'Discord App ID', appIdSave: 'Save', appIdCancel: 'Cancel',
     appIdGame: 'App id for {name}', appIdHint: 'Games that Discord no longer detects by executable name are reported through Discord’s local connection, which needs the game’s application id. Paste it here if the catalog has none.',
@@ -96,7 +96,7 @@ const translations = {
     keepRunningClose: 'اتركها تعمل وأغلق', stopGamesClose: 'أوقف الألعاب وأغلق', closeCancelled: 'إلغاء',
     closeFailureTitle: 'تعذر إيقاف كل الجلسات', closeFailure: 'تعذر إيقاف: {games}. سيظل المشغّل مفتوحًا.', ok: 'حسنًا',
     favoriteYes: 'نعم', favoriteNo: 'لا', runningYes: 'نعم', runningNo: 'لا', downloadCopyDone: 'تم النسخ',
-    activityLabel: 'نشاط ديسكورد', activityReported: 'ظاهرة كأنها تعمل على ديسكورد', activityWaiting: 'في انتظار رد ديسكورد',
+    activityLabel: 'نشاط ديسكورد', activityReported: 'ديسكورد استقبل النشاط', activityWaiting: 'في انتظار رد ديسكورد',
     activityFailed: 'لم تُبلَّغ: {error}', activityReady: 'جاهزة عند التشغيل', activityNoId: 'بدون معرّف — بالاسم البديل فقط',
     setAppId: 'تعيين معرّف ديسكورد…', appIdTitle: 'معرّف تطبيق ديسكورد', appIdSave: 'حفظ', appIdCancel: 'إلغاء',
     appIdGame: 'معرّف {name}', appIdHint: 'الألعاب اللي ديسكورد بقى مش بيتعرف عليها من اسم الملف بتحتاج معرّف التطبيق عشان تظهر عن طريق الاتصال المحلي بديسكورد. الصق المعرّف هنا لو مش موجود في القائمة.',
@@ -351,7 +351,10 @@ function activityDisplayFor(game) {
 
   const status = activityStatus[makeGameKey(game)] || null;
   if (status?.state === 'reported') return { text: `${t('activityReported')} · ${status.appId}`, className: 'is-ok' };
-  if (status?.state === 'failed') return { text: t('activityFailed', { error: status.error || '' }), className: 'is-error' };
+  if (status?.state === 'failed') {
+    const reason = status.code ? `${status.error || ''} (${status.code})` : (status.error || '');
+    return { text: t('activityFailed', { error: reason }), className: 'is-error' };
+  }
   if (status) return { text: `${t('activityWaiting')} · ${status.appId}`, className: 'is-waiting' };
 
   return { text: `${t('activityReady')} · ${appId}`, className: '' };
@@ -1217,6 +1220,10 @@ launcherApi.onGameExited((payload = {}) => {
   launcherApi.onActivityStatus?.((snapshot) => {
     activityStatus = snapshot || {};
     updateDetailsPanel();
+  });
+  launcherApi.onActivityLog?.((entry) => {
+    if (!entry?.message) return;
+    log(entry.message, entry.level === 'error' ? 'log-danger' : 'log-success');
   });
   await ensureDatabaseSynced();
   await refreshMyGames();

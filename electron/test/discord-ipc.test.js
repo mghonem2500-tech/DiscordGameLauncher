@@ -27,7 +27,7 @@ function tempPipePath(label) {
 
 // A stand-in for the local Discord client: speaks the documented frame format
 // and records what the launcher sends.
-function startFakeDiscord({ closeWith = null, readyDelayMs = 0 } = {}) {
+function startFakeDiscord({ closeWith = null, readyDelayMs = 0, setActivityReply = null } = {}) {
   const pipePath = tempPipePath('discord');
   const received = [];
   const sockets = new Set();
@@ -62,7 +62,7 @@ function startFakeDiscord({ closeWith = null, readyDelayMs = 0 } = {}) {
             cmd: 'SET_ACTIVITY',
             evt: null,
             nonce: frame.payload.nonce,
-            data: { activity: frame.payload.args?.activity ?? null }
+            data: setActivityReply ?? { activity: frame.payload.args?.activity ?? null }
           }));
         }
       }
@@ -208,4 +208,34 @@ test('the session start is read from a Date, an ISO string or epoch numbers', ()
   assert.equal(toUnixSeconds(expected), expected);
   assert.equal(buildActivityPayload({ name: 'X', startedAt: iso }).timestamps.start, expected);
   assert.ok(buildActivityPayload({ name: 'X', startedAt: 'not a date' }).timestamps.start > 0);
+});
+
+test('an error code inside the reply counts as a failure', async t => {
+  const fake = await startFakeDiscord({
+    setActivityReply: { code: 4000, message: 'Invalid Client ID' }
+  });
+  t.after(() => fake.close());
+
+  const client = new DiscordIpcClient({ clientId: '1531874756096295054', pipePaths: [fake.pipePath] });
+  t.after(() => client.close());
+  await client.connect();
+
+  await assert.rejects(
+    () => client.setActivity(buildActivityPayload({ name: 'EA Sports FC 27' })),
+    error => error.code === 'command-failed' && error.discordCode === 4000
+  );
+});
+
+test('the client id travels as an exact string above 2^53', async t => {
+  const fake = await startFakeDiscord();
+  t.after(() => fake.close());
+
+  const bigId = '1531874756096295054';
+  const client = new DiscordIpcClient({ clientId: bigId, pipePaths: [fake.pipePath] });
+  t.after(() => client.close());
+  await client.connect();
+
+  const handshake = fake.received.find(frame => frame.opcode === OPCODE.HANDSHAKE);
+  assert.equal(handshake.payload.client_id, bigId);
+  assert.equal(typeof handshake.payload.client_id, 'string');
 });

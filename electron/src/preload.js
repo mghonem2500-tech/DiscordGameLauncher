@@ -32,6 +32,10 @@ contextBridge.exposeInMainWorld('launcherApi', {
     ipcRenderer.removeAllListeners('launcher/activityStatus');
     ipcRenderer.on('launcher/activityStatus', (_evt, payload) => handler(payload));
   },
+  onActivityLog: (handler) => {
+    ipcRenderer.removeAllListeners('launcher/activityLog');
+    ipcRenderer.on('launcher/activityLog', (_evt, payload) => handler(payload));
+  },
   onGameExited: (handler) => {
     ipcRenderer.removeAllListeners('launcher/gameExited');
     ipcRenderer.on('launcher/gameExited', (_evt, payload) => handler(payload));

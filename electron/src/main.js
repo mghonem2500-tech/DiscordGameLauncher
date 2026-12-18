@@ -166,7 +166,13 @@ async function loadDatabaseCache(gameListPath) {
   if (!gameListPath) return;
 
   try {
-    const detectableApps = await readJsonIfExists(gameListPath, []);
+    // Parsed through parseGameList so application ids keep their exact digits.
+    let detectableApps = [];
+    try {
+      detectableApps = parseGameList(await fsp.readFile(gameListPath, 'utf8'));
+    } catch {
+      detectableApps = await readJsonIfExists(gameListPath, []);
+    }
     const games = toDatabaseGames(detectableApps);
     databaseCache = {
       loaded: true,
@@ -416,6 +422,7 @@ const inFlightLaunches = new Set();
 // games without one keep the placeholder-executable path.
 const activityReporter = new ActivityReporter({ logger: console });
 activityReporter.on('change', snapshot => sendToWindow('launcher/activityStatus', snapshot));
+activityReporter.on('log', entry => sendToWindow('launcher/activityLog', entry));
 
 function sendToWindow(channel, payload) {
   if (!mainWindow || mainWindow.isDestroyed()) return;

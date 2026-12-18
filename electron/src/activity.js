@@ -96,7 +96,8 @@ class ActivityReporter extends EventEmitter {
         state: session.state,
         appId: session.appId,
         source: session.source,
-        error: session.error || ''
+        error: session.error || '',
+        code: session.code || ''
       };
     }
     return result;
@@ -105,7 +106,13 @@ class ActivityReporter extends EventEmitter {
   status(gameKey) {
     const session = this.sessions.get(gameKey);
     if (!session) return null;
-    return { state: session.state, appId: session.appId, source: session.source, error: session.error || '' };
+    return {
+      state: session.state,
+      appId: session.appId,
+      source: session.source,
+      error: session.error || '',
+      code: session.code || ''
+    };
   }
 
   report(gameKey, { appId, name = '', startedAt = Date.now(), source = '', pid } = {}) {
@@ -131,6 +138,7 @@ class ActivityReporter extends EventEmitter {
       client: null,
       state: STATE.CONNECTING,
       error: '',
+      code: '',
       attempt: 0,
       timer: null,
       stopped: false
@@ -221,12 +229,24 @@ class ActivityReporter extends EventEmitter {
       }
       session.client = client;
       client.on('closed', error => this.#handleClosed(session, client, error));
+      client.on('frame', payload => {
+        // Recorded so a rejected activity can be read back from the log.
+        let text = '';
+        try {
+          text = JSON.stringify(payload);
+        } catch {
+          text = String(payload);
+        }
+        this.#log('info', `Discord replied: ${text.slice(0, 300)}`);
+      });
       await client.setActivity(buildActivityPayload({ name: session.name, startedAt: session.startedAt }));
       if (session.stopped) return;
 
       session.state = STATE.REPORTED;
       session.error = '';
+      session.code = '';
       session.attempt = 0;
+      this.#log('success', `Reporting ${session.name || session.appId} to Discord (app id ${session.appId}).`);
       this.#emitChange();
     } catch (error) {
       if (client && client !== session.client) {
@@ -239,19 +259,25 @@ class ActivityReporter extends EventEmitter {
       if (session.stopped) return;
 
       const code = String(error?.code || '');
+      session.error = describeError(error);
+      session.code = code;
+
       if (code === 'invalid-client-id') {
         session.state = STATE.FAILED;
-        session.error = describeError(error);
         session.client = null;
-        this.logger?.warn?.(`[activity] ${session.name}: ${session.error}`);
+        this.#log('error', `Could not report ${session.name || session.appId}: ${session.error} (${code}).`);
         this.#emitChange();
         return;
       }
 
       session.state = code === 'discord-not-running' ? STATE.WAITING : STATE.FAILED;
-      session.error = describeError(error);
       session.client = null;
-      this.logger?.warn?.(`[activity] ${session.name}: ${session.error}`);
+      this.#log(
+        code === 'discord-not-running' ? 'info' : 'error',
+        code === 'discord-not-running'
+          ? `Waiting for Discord to start before reporting ${session.name || session.appId}.`
+          : `Could not report ${session.name || session.appId}: ${session.error} (${code}).`
+      );
       this.#emitChange();
       this.#scheduleRetry(session);
     }
@@ -264,6 +290,8 @@ class ActivityReporter extends EventEmitter {
     session.client = null;
     session.state = STATE.WAITING;
     session.error = describeError(error);
+    session.code = String(error?.code || '');
+    this.#log('info', `Discord closed the connection for ${session.name || session.appId}; reconnecting.`);
     this.#emitChange();
     this.#scheduleRetry(session);
   }
@@ -278,6 +306,11 @@ class ActivityReporter extends EventEmitter {
       void this.#connect(session);
     }, delay);
     if (typeof session.timer.unref === 'function') session.timer.unref();
+  }
+
+  #log(level, message) {
+    this.emit('log', { level, message, at: new Date().toISOString() });
+    if (level === 'error') this.logger?.warn?.(`[activity] ${message}`);
   }
 
   #emitChange() {

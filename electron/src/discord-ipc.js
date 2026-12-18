@@ -303,15 +303,17 @@ class DiscordIpcClient extends EventEmitter {
     if (frame.opcode !== OPCODE.FRAME || !frame.payload) return;
 
     const payload = frame.payload;
+    this.emit('frame', payload);
     const pending = payload.nonce ? this.#pending.get(payload.nonce) : null;
     if (pending) {
       this.#pending.delete(payload.nonce);
       clearTimeout(pending.timer);
-      if (payload.evt === 'ERROR') {
+      const discordCode = Number(payload.data?.code) || 0;
+      if (payload.evt === 'ERROR' || discordCode !== 0) {
         pending.reject(new DiscordIpcError(
           String(payload.data?.message || 'Discord rejected the command.'),
           'command-failed',
-          { discordCode: Number(payload.data?.code) || 0 }
+          { discordCode }
         ));
       } else {
         pending.resolve(payload.data ?? {});
