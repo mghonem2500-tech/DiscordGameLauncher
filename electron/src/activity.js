@@ -125,7 +125,8 @@ class ActivityReporter extends EventEmitter {
       appId: id,
       name: String(name || ''),
       source: String(source || ''),
-      startedAt: Number(startedAt) || Date.now(),
+      // Kept as given: the payload builder accepts a Date, an ISO string or epoch ms.
+      startedAt: startedAt || Date.now(),
       pid: Number(pid) || this.pid,
       client: null,
       state: STATE.CONNECTING,

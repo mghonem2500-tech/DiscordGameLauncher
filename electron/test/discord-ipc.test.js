@@ -13,7 +13,8 @@ const {
   FrameDecoder,
   encodeFrame,
   ipcPipePaths,
-  buildActivityPayload
+  buildActivityPayload,
+  toUnixSeconds
 } = require('../src/discord-ipc');
 
 function tempPipePath(label) {
@@ -195,4 +196,16 @@ test('a missing Discord client surfaces as discord-not-running', async () => {
     () => client.connect(),
     error => error.code === 'discord-not-running'
   );
+});
+
+test('the session start is read from a Date, an ISO string or epoch numbers', () => {
+  const iso = '2026-12-18T15:14:00.000Z';
+  const expected = Math.floor(Date.parse(iso) / 1000);
+
+  assert.equal(toUnixSeconds(iso), expected);
+  assert.equal(toUnixSeconds(new Date(iso)), expected);
+  assert.equal(toUnixSeconds(expected * 1000), expected);
+  assert.equal(toUnixSeconds(expected), expected);
+  assert.equal(buildActivityPayload({ name: 'X', startedAt: iso }).timestamps.start, expected);
+  assert.ok(buildActivityPayload({ name: 'X', startedAt: 'not a date' }).timestamps.start > 0);
 });

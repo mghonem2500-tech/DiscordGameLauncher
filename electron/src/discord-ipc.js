@@ -104,10 +104,27 @@ function ipcPipePaths(platform = process.platform, env = process.env) {
   return paths;
 }
 
+// Discord wants the start of the session in Unix seconds. Accept a Date, an
+// ISO string (how the launcher records a session) or epoch milliseconds.
+function toUnixSeconds(value) {
+  if (value instanceof Date) {
+    const time = value.getTime();
+    return Number.isFinite(time) ? Math.floor(time / 1000) : 0;
+  }
+
+  const numeric = Number(value);
+  if (Number.isFinite(numeric) && numeric > 0) {
+    return Math.floor(numeric > 1e12 ? numeric / 1000 : numeric);
+  }
+
+  const parsed = Date.parse(String(value ?? ''));
+  return Number.isFinite(parsed) ? Math.floor(parsed / 1000) : 0;
+}
+
 function buildActivityPayload({ name = '', startedAt = Date.now() } = {}) {
-  const start = Math.floor(Number(startedAt) / 1000);
+  const start = toUnixSeconds(startedAt) || Math.floor(Date.now() / 1000);
   const activity = { type: 0, instance: false };
-  if (Number.isFinite(start) && start > 0) activity.timestamps = { start };
+  if (start > 0) activity.timestamps = { start };
   // Discord shows the application name for the client id itself; "details" is
   // the free-form line under it. Keep it to the game name, never a URL.
   if (name) activity.details = String(name).slice(0, 128);
@@ -398,5 +415,6 @@ module.exports = {
   FrameDecoder,
   encodeFrame,
   ipcPipePaths,
-  buildActivityPayload
+  buildActivityPayload,
+  toUnixSeconds
 };
