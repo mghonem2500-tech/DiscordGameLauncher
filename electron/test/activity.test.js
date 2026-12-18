@@ -251,3 +251,13 @@ test('a quick stop and relaunch waits for the old session to close', async t => 
   ]);
   assert.equal(reporter.status('id::game.exe').state, STATE.REPORTED);
 });
+
+test('the activity is reported for the process that stands for the game', async t => {
+  const { reporter, behaviour } = makeReporter();
+  t.after(() => reporter.dispose());
+
+  reporter.report('id::game.exe', { appId: '1531874756096295054', name: 'EA Sports FC 27', pid: 4242 });
+  await wait(20);
+
+  assert.equal(behaviour.clients[0].options.pid, 4242);
+});

@@ -246,7 +246,7 @@ class ActivityReporter extends EventEmitter {
       session.error = '';
       session.code = '';
       session.attempt = 0;
-      this.#log('success', `Reporting ${session.name || session.appId} to Discord (app id ${session.appId}).`);
+      this.#log('success', `Reporting ${session.name || session.appId} to Discord (app id ${session.appId}, pid ${session.pid}).`);
       this.#emitChange();
     } catch (error) {
       if (client && client !== session.client) {

@@ -467,12 +467,14 @@ async function startActivityReporting(gameKey, record) {
     return;
   }
 
+  // Discord ties the activity to the process it names. The process that stands
+  // for the game here is the placeholder we spawned, not the launcher itself.
   activityReporter.report(gameKey, {
     appId: resolved.appId,
     source: resolved.source,
     name: entry?.name || game.name || '',
     startedAt: record?.startedAt,
-    pid: process.pid
+    pid: Number(record?.pid) || process.pid
   });
 }
 
