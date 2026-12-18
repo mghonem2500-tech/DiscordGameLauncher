@@ -39,7 +39,7 @@ const translations = {
     alreadyRunning: '{name} is already running.', processTerminated: 'Game session stopped.', processExited: 'Game session ended.',
     processStopFailed: 'Could not stop {name}.', updateProgress: 'Downloading update… {percent}% ({transferred} / {total}){speed}',
     downloadComplete: 'Download complete. Installing…', detectionTitle: 'Detection System Warning', detectionIntro: 'This app uses Discord’s newer detection method.',
-    detectionNoExe: 'Discord did not provide an executable filename for this app.', detectionFallback: 'A fallback filename will be used; game tracking may not work correctly.',
+    detectionNoExe: 'Discord does not publish an executable filename for this app.', detectionFallback: 'The launcher will report this game to Discord directly, so it shows as playing without one. The executable below is optional.',
     executableOptional: 'Executable filename (optional)', executableExample: 'Example: FC27.exe', cancel: 'Cancel', confirmAdd: 'Add Game',
     databaseError: 'Could not load the database: {error}', syncError: 'Could not refresh the database.', copyFailed: 'Could not copy the link.',
     updateError: 'Update error: {error}',
@@ -47,7 +47,14 @@ const translations = {
     keepRunningClose: 'Keep running and close', stopGamesClose: 'Stop games and close', closeCancelled: 'Cancel',
     closeFailureTitle: 'Could not stop every session', closeFailure: 'Could not stop: {games}. The launcher will remain open.', ok: 'OK',
     favoriteYes: 'Yes', favoriteNo: 'No', runningYes: 'Yes', runningNo: 'No',
-    downloadCopyDone: 'Copied'
+    downloadCopyDone: 'Copied',
+    activityLabel: 'Discord Activity', activityReported: 'Shown as playing in Discord', activityWaiting: 'Waiting for Discord to answer',
+    activityFailed: 'Not reported: {error}', activityReady: 'Ready when launched', activityNoId: 'No app id — placeholder name only',
+    setAppId: 'Set Discord App ID…', appIdTitle: 'Discord App ID', appIdSave: 'Save', appIdCancel: 'Cancel',
+    appIdGame: 'App id for {name}', appIdHint: 'Games that Discord no longer detects by executable name are reported through Discord’s local connection, which needs the game’s application id. Paste it here if the catalog has none.',
+    appIdInvalid: 'That is not a Discord application id. It is a long number, e.g. 123456789012345678.',
+    appIdSaved: 'Discord app id saved for {name}.', appIdCleared: 'Discord app id cleared for {name}.',
+    appIdSaveFailed: 'Could not save the app id: {error}', executableChoice: 'Executable'
   },
   ar: {
     addGame: 'إضافة لعبة', refresh: 'تحديث قاعدة البيانات', library: 'مكتبة الألعاب', filter: 'تصفية المكتبة...', search: 'ابحث عن لعبة...',
@@ -81,14 +88,21 @@ const translations = {
     alreadyRunning: 'جلسة {name} تعمل بالفعل.', processTerminated: 'تم إيقاف جلسة اللعبة.', processExited: 'انتهت جلسة اللعبة.',
     processStopFailed: 'تعذر إيقاف {name}.', updateProgress: 'جارٍ تنزيل التحديث… {percent}% ({transferred} / {total}){speed}',
     downloadComplete: 'اكتمل التنزيل. جارٍ التثبيت…', detectionTitle: 'تنبيه آلية الاكتشاف', detectionIntro: 'يستخدم هذا التطبيق آلية الاكتشاف الأحدث في Discord.',
-    detectionNoExe: 'لم يحدد Discord اسم الملف التنفيذي لهذا التطبيق.', detectionFallback: 'سيُستخدم اسم بديل، وقد لا يعمل تتبع اللعبة بشكل صحيح.',
+    detectionNoExe: 'ديسكورد مش بينشر اسم ملف تنفيذي للتطبيق ده.', detectionFallback: 'المشغّل هيبلّغ ديسكورد عن اللعبة مباشرة، فهتظهر كأنها تعمل من غير اسم ملف. خانة الملف التنفيذي تحت اختيارية.',
     executableOptional: 'اسم الملف التنفيذي (اختياري)', executableExample: 'مثال: FC27.exe', cancel: 'إلغاء', confirmAdd: 'إضافة اللعبة',
     databaseError: 'تعذر تحميل قاعدة البيانات: {error}', syncError: 'تعذر تحديث قاعدة البيانات.', copyFailed: 'تعذر نسخ الرابط.',
     updateError: 'خطأ في التحديث: {error}',
     closeGamesQuestion: 'ما زالت هناك جلسات ألعاب وهمية تعمل. اختر ما تريد فعله عند إغلاق المشغّل.',
     keepRunningClose: 'اتركها تعمل وأغلق', stopGamesClose: 'أوقف الألعاب وأغلق', closeCancelled: 'إلغاء',
     closeFailureTitle: 'تعذر إيقاف كل الجلسات', closeFailure: 'تعذر إيقاف: {games}. سيظل المشغّل مفتوحًا.', ok: 'حسنًا',
-    favoriteYes: 'نعم', favoriteNo: 'لا', runningYes: 'نعم', runningNo: 'لا', downloadCopyDone: 'تم النسخ'
+    favoriteYes: 'نعم', favoriteNo: 'لا', runningYes: 'نعم', runningNo: 'لا', downloadCopyDone: 'تم النسخ',
+    activityLabel: 'نشاط ديسكورد', activityReported: 'ظاهرة كأنها تعمل على ديسكورد', activityWaiting: 'في انتظار رد ديسكورد',
+    activityFailed: 'لم تُبلَّغ: {error}', activityReady: 'جاهزة عند التشغيل', activityNoId: 'بدون معرّف — بالاسم البديل فقط',
+    setAppId: 'تعيين معرّف ديسكورد…', appIdTitle: 'معرّف تطبيق ديسكورد', appIdSave: 'حفظ', appIdCancel: 'إلغاء',
+    appIdGame: 'معرّف {name}', appIdHint: 'الألعاب اللي ديسكورد بقى مش بيتعرف عليها من اسم الملف بتحتاج معرّف التطبيق عشان تظهر عن طريق الاتصال المحلي بديسكورد. الصق المعرّف هنا لو مش موجود في القائمة.',
+    appIdInvalid: 'ده مش معرّف تطبيق ديسكورد. المعرّف رقم طويل، مثال: 123456789012345678.',
+    appIdSaved: 'تم حفظ معرّف ديسكورد لـ {name}.', appIdCleared: 'تم مسح معرّف ديسكورد لـ {name}.',
+    appIdSaveFailed: 'تعذر حفظ المعرّف: {error}', executableChoice: 'الملف التنفيذي'
   }
 };
 let currentLanguage = localStorage.getItem('medo.language') === 'ar' ? 'ar' : 'en';
@@ -135,7 +149,7 @@ function applyLanguage() {
   setText('#downloadSubtitle', t('downloadSubtitle'));
   setText('#copyDownloadLinkBtn', t('copyLink'));
   setText('#openDownloadLinkBtn', t('downloadDirect'));
-  setButtonText('#openAddModalBtn', t('addGame'));
+  setText('#addGameBtnText', t('addGame'));
   setText('#refreshBtn', t('refresh'));
   setText('.library-heading span:first-child', `♧  ${t('library')}`);
   setText('#heroEmptyState strong', t('welcome'));
@@ -145,6 +159,11 @@ function applyLanguage() {
   const detailsTitle = document.querySelector('.details-title');
   if (detailsTitle) detailsTitle.innerHTML = `<span class="info-symbol">ⓘ</span> ${t('details')}`;
   setText('#detailAppIdLabel', t('appId')); setText('#detailExeLabel', t('executable')); setText('#detailFavoriteLabel', t('favorite')); setText('#detailRunningLabel', t('running'));
+  setText('#detailActivityLabel', t('activityLabel'));
+  setText('#appIdModalTitle', t('appIdTitle'));
+  setText('#appIdModalHint', t('appIdHint'));
+  setText('#appIdSaveBtn', t('appIdSave'));
+  setText('#appIdCancelBtn', t('appIdCancel'));
   setText('#importSharedGameBtn', t('import')); setText('.share-import-title', t('importTitle'));
   setText('.share-success-title', t('shareCopied')); setText('.share-success-subtitle', t('shareHint')); setText('#shareCopyBtn', t('copyAgain')); setText('#shareOpenBtn', t('openLink'));
   setText('#checkUpdateBtn', t('checkUpdates'));
@@ -218,7 +237,7 @@ const downloadModal = document.getElementById('downloadModal');
 const downloadLinkInput = document.getElementById('downloadLinkInput');
 const copyDownloadLinkBtn = document.getElementById('copyDownloadLinkBtn');
 const openDownloadLinkBtn = document.getElementById('openDownloadLinkBtn');
-const DOWNLOAD_URL = 'https://github.com/mghonem2500-tech/DiscordGameLauncher/releases/download/release_0.3.1/Medo.Game.Launcher.Setup.0.3.1.exe';
+const DOWNLOAD_URL = 'https://github.com/mghonem2500-tech/DiscordGameLauncher/releases/download/release_0.4.0/Medo.Game.Launcher.Setup.0.4.0.exe';
 const shareLinkInput = document.getElementById('shareLinkInput');
 const shareCopyBtn = document.getElementById('shareCopyBtn');
 const shareOpenBtn = document.getElementById('shareOpenBtn');
@@ -247,6 +266,11 @@ const detailAppId = document.getElementById('detailAppId');
 const detailExe = document.getElementById('detailExe');
 const detailFavorite = document.getElementById('detailFavorite');
 const detailRunning = document.getElementById('detailRunning');
+const detailActivity = document.getElementById('detailActivity');
+
+// gameKey -> { state, appId, source, error } reported by the main process.
+let activityStatus = {};
+let appIdModalGame = null;
 let updateUiState = {
   visible: false,
   installing: false
@@ -317,6 +341,22 @@ function isGameRunning(game) {
   return Boolean(game && makeGameKey(game) && runningGames.has(makeGameKey(game)));
 }
 
+function effectiveAppId(game) {
+  return String(game?.manualAppId || game?.appId || '');
+}
+
+function activityDisplayFor(game) {
+  const appId = effectiveAppId(game);
+  if (!appId) return { text: t('activityNoId'), className: 'is-error' };
+
+  const status = activityStatus[makeGameKey(game)] || null;
+  if (status?.state === 'reported') return { text: `${t('activityReported')} · ${status.appId}`, className: 'is-ok' };
+  if (status?.state === 'failed') return { text: t('activityFailed', { error: status.error || '' }), className: 'is-error' };
+  if (status) return { text: `${t('activityWaiting')} · ${status.appId}`, className: 'is-waiting' };
+
+  return { text: `${t('activityReady')} · ${appId}`, className: '' };
+}
+
 function updateDetailsPanel() {
   const dash = '—';
 
@@ -327,13 +367,23 @@ function updateDetailsPanel() {
     detailExe.textContent = dash;
     detailFavorite.textContent = dash;
     detailRunning.textContent = dash;
+    if (detailActivity) {
+      detailActivity.textContent = dash;
+      detailActivity.className = 'details-value';
+    }
     return;
   }
 
-  detailAppId.textContent = selectedGame.appId || dash;
+  detailAppId.textContent = effectiveAppId(selectedGame) || dash;
   detailExe.textContent = selectedGame.exe || dash;
   detailFavorite.textContent = selectedGame.isFavorite ? t('yes') : t('no');
   detailRunning.textContent = isGameRunning(selectedGame) ? t('yes') : t('no');
+
+  if (detailActivity) {
+    const view = activityDisplayFor(selectedGame);
+    detailActivity.textContent = view.text;
+    detailActivity.className = `details-value ${view.className}`.trim();
+  }
 }
 
 // No background thumbnails in the public build.
@@ -399,6 +449,57 @@ function closeShareModal() {
   if (shareModal) shareModal.style.display = 'none';
 }
 
+function openAppIdModal(game) {
+  const modal = document.getElementById('appIdModal');
+  if (!modal || !game) return;
+
+  appIdModalGame = game;
+  const input = document.getElementById('appIdInput');
+  const error = document.getElementById('appIdError');
+
+  setText('#appIdModalGame', t('appIdGame', { name: game.name }));
+  if (input) input.value = String(game.manualAppId || '');
+  if (error) error.textContent = '';
+  modal.style.display = 'flex';
+  if (input) setTimeout(() => input.focus(), 0);
+}
+
+function closeAppIdModal() {
+  const modal = document.getElementById('appIdModal');
+  if (modal) modal.style.display = 'none';
+  appIdModalGame = null;
+}
+
+async function saveAppIdFromModal() {
+  const game = appIdModalGame;
+  if (!game) return;
+
+  const input = document.getElementById('appIdInput');
+  const error = document.getElementById('appIdError');
+  const value = String(input?.value || '').trim();
+
+  if (value && !/^\d{15,21}$/.test(value)) {
+    if (error) error.textContent = t('appIdInvalid');
+    return;
+  }
+
+  const result = await launcherApi.setManualAppId(game.appId, game.exe, value);
+  if (!result?.ok) {
+    if (error) error.textContent = t('appIdSaveFailed', { error: result?.error || 'unknown error' });
+    return;
+  }
+
+  closeAppIdModal();
+  await refreshMyGames();
+  const updated = myGames.find(item => makeGameKey(item) === makeGameKey(result.entry));
+  if (updated) {
+    if (selectedGame && makeGameKey(selectedGame) === makeGameKey(updated)) selectedGame = updated;
+    log(value ? t('appIdSaved', { name: updated.name }) : t('appIdCleared', { name: updated.name }), 'log-success');
+  }
+  renderMainList(searchInput.value);
+  updateDetailsPanel();
+}
+
 function closeContextMenu() {
   contextMenuEl.style.display = 'none';
   contextMenuEl.innerHTML = '';
@@ -410,6 +511,7 @@ function openGameContextMenu(game, x, y) {
   contextMenuEl.innerHTML = `
     <div class="context-menu-item" id="ctxShortcut">${t('createShortcut')}</div>
     <div class="context-menu-item" id="ctxShare">${t('shareGame')}</div>
+    <div class="context-menu-item" id="ctxSetAppId">${t('setAppId')}</div>
     <div class="context-menu-item danger" id="ctxDelete">${t('deleteGame')}</div>
   `;
 
@@ -437,7 +539,13 @@ function openGameContextMenu(game, x, y) {
 
   const shortcutBtn = document.getElementById('ctxShortcut');
   const shareBtn = document.getElementById('ctxShare');
+  const appIdBtn = document.getElementById('ctxSetAppId');
   const deleteBtn = document.getElementById('ctxDelete');
+
+  appIdBtn?.addEventListener('click', () => {
+    closeContextMenu();
+    openAppIdModal(game);
+  });
 
   shortcutBtn.addEventListener('click', async () => {
     closeContextMenu();
@@ -785,13 +893,28 @@ async function renderNextModalPage() {
     const div = document.createElement('div');
     updateDetailsPanel();
     div.className = 'modal-item';
+
+    const exeOptions = Array.isArray(game.executables) ? game.executables : [];
+    const exeCell = exeOptions.length > 1
+      ? `<select class="modal-item-select" aria-label="${escapeHtml(t('executableChoice'))}">${exeOptions
+          .map(name => `<option value="${escapeHtml(name)}"${name === game.exe ? ' selected' : ''}>${escapeHtml(name)}</option>`)
+          .join('')}</select>`
+      : escapeHtml(game.exe);
+
     div.innerHTML = `
       <div class="modal-item-info">
         <span class="modal-item-name">${escapeHtml(game.name)}</span>
-        <span class="modal-item-exe">${escapeHtml(game.exe)}</span>
+        <span class="modal-item-exe modal-item-exe-row">${exeCell}</span>
       </div>
       <div style="color:var(--brand); font-weight:bold; font-size:12px;">${escapeHtml(t('addAction'))}</div>
     `;
+
+    // Picking a different executable must not add the game.
+    const exeSelect = div.querySelector('select.modal-item-select');
+    if (exeSelect) {
+      exeSelect.addEventListener('click', event => event.stopPropagation());
+      exeSelect.addEventListener('change', () => { game.exe = exeSelect.value; });
+    }
 
     div.onclick = async () => {
       // --- CHECK DETECTION FLAG BEFORE ADDING ---
@@ -941,6 +1064,18 @@ document.getElementById('languageBtn')?.addEventListener('click', async () => {
 });
 document.getElementById('importSharedGameBtn').onclick = importSharedGame;
 document.getElementById('closeShareModalBtn').onclick = closeShareModal;
+document.getElementById('closeAppIdModalBtn').onclick = closeAppIdModal;
+document.getElementById('appIdCancelBtn').onclick = closeAppIdModal;
+document.getElementById('appIdSaveBtn').onclick = saveAppIdFromModal;
+document.getElementById('appIdInput')?.addEventListener('keydown', event => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    saveAppIdFromModal();
+  }
+});
+document.getElementById('appIdModal')?.addEventListener('click', event => {
+  if (event.target?.id === 'appIdModal') closeAppIdModal();
+});
 document.getElementById('downloadLatestBtn')?.addEventListener('click', () => {
   if (downloadLinkInput) downloadLinkInput.value = DOWNLOAD_URL;
   if (downloadModal) downloadModal.style.display = 'flex';
@@ -1076,6 +1211,12 @@ launcherApi.onGameExited((payload = {}) => {
 
   const activeGames = await launcherApi.getRunningGames();
   runningGames = new Set((activeGames || []).map(game => game.gameKey));
+
+  activityStatus = (await launcherApi.getActivityStatus()) || {};
+  launcherApi.onActivityStatus?.((snapshot) => {
+    activityStatus = snapshot || {};
+    updateDetailsPanel();
+  });
   await ensureDatabaseSynced();
   await refreshMyGames();
   renderMainList('');

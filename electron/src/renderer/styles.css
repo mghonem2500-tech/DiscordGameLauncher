@@ -895,3 +895,19 @@ body { animation: medoReveal .7s ease both; }
 @keyframes heroWelcomeFloat { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-8px); } }
 @keyframes heroMonitorPulse { 0%,100% { filter:drop-shadow(0 0 10px #9257eb33); opacity:.45; } 50% { filter:drop-shadow(0 0 24px #b36cffcc); opacity:1; } }
 @keyframes heroTextGlow { 0%,100% { text-shadow:0 0 0 transparent; } 50% { text-shadow:0 0 18px #a855f766; } }
+
+/* Discord activity row in the details card, and the catalog executable picker */
+.details-item--wide { grid-column: 1 / -1; min-height: 0; }
+.details-value.is-ok { color: #57f287; }
+.details-value.is-waiting { color: #faa61a; }
+.details-value.is-error { color: #f04747; }
+.modal-item-exe-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.modal-item-select {
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--text-normal);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  font-size: 11px;
+  padding: 2px 4px;
+  max-width: 180px;
+}

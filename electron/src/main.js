@@ -10,6 +10,8 @@ const { promisify } = require('util');
 const { writeJsonAtomic, readJsonWithBackup, replaceAtomically } = require('./persistence');
 const { parseGameList } = require('./game-list');
 const { makeGameKey } = require('./launcher-state');
+const { matchesGameName } = require('./search');
+const { ActivityReporter, buildCatalogIndex, resolveActivityAppId, normalizeAppId } = require('./activity');
 
 const execFileAsync = promisify(execFile);
 
@@ -50,7 +52,8 @@ function parseSharedGameUrl(rawUrl) {
 let databaseCache = {
   loaded: false,
   gameListPath: null,
-  games: []
+  games: [],
+  appIdIndex: new Map()
 };
 
 function ensureDirSync(dirPath) {
@@ -107,6 +110,34 @@ function pickBestExecutable(appEntry) {
   return anyWin32 || null;
 }
 
+// Every Windows executable Discord lists for an app, best candidate first.
+function listExecutableNames(appEntry) {
+  const executables = Array.isArray(appEntry?.executables) ? appEntry.executables : [];
+  const names = [];
+
+  for (const entry of executables) {
+    if (String(entry?.os || '').toLowerCase() !== 'win32') continue;
+    if (entry?.is_launcher) continue;
+    const name = String(entry?.name || '').trim();
+    if (!name || names.includes(name)) continue;
+    names.push(name);
+  }
+
+  const chosen = pickBestExecutable(appEntry);
+  const chosenName = String(chosen?.name || '').trim();
+  if (chosenName) {
+    const index = names.indexOf(chosenName);
+    if (index > 0) {
+      names.splice(index, 1);
+      names.unshift(chosenName);
+    } else if (index === -1) {
+      names.unshift(chosenName);
+    }
+  }
+
+  return names.slice(0, 20);
+}
+
 function toDatabaseGames(detectableApps) {
   const result = [];
   for (const appEntry of detectableApps || []) {
@@ -122,6 +153,7 @@ function toDatabaseGames(detectableApps) {
       exe: exeName,
       isLauncher: Boolean(bestExe?.is_launcher),
       usesNewDetection: !bestExe || !bestExe.name, // <-- FLAG FOR FRONTEND
+      executables: listExecutableNames(appEntry),
       _nameLower: String(appEntry.name).toLowerCase()
     });
   }
@@ -139,7 +171,8 @@ async function loadDatabaseCache(gameListPath) {
     databaseCache = {
       loaded: true,
       gameListPath,
-      games
+      games,
+      appIdIndex: buildCatalogIndex(detectableApps)
     };
   } catch {
     // Keep old cache if parsing fails
@@ -147,7 +180,7 @@ async function loadDatabaseCache(gameListPath) {
 }
 
 function pageDatabaseGames({ filter, offset, limit }) {
-  const term = String(filter || '').trim().toLowerCase();
+  const term = String(filter || '').trim();
   const start = Number.isFinite(offset) ? Math.max(0, offset) : 0;
   const pageSize = Number.isFinite(limit) ? Math.min(500, Math.max(1, limit)) : 200;
 
@@ -159,7 +192,7 @@ function pageDatabaseGames({ filter, offset, limit }) {
 
   for (let i = 0; i < games.length; i++) {
     const g = games[i];
-    if (term && !g._nameLower.includes(term)) continue;
+    if (term && !matchesGameName(g.name, term)) continue;
 
     if (matchIndex >= start && items.length < pageSize) {
       // Strip internal fields before crossing IPC boundary
@@ -168,7 +201,8 @@ function pageDatabaseGames({ filter, offset, limit }) {
         name: g.name,
         exe: g.exe,
         isLauncher: g.isLauncher,
-        usesNewDetection: g.usesNewDetection // <-- SEND TO FRONTEND
+        usesNewDetection: g.usesNewDetection, // <-- SEND TO FRONTEND
+        executables: g.executables || []
       });
     }
 
@@ -377,6 +411,64 @@ let mainWindow = null;
 let runningProcesses = new Map();
 const inFlightLaunches = new Set();
 
+// Reports each running game to Discord over its local IPC pipe. Games with a
+// Discord application id show as playing whatever their executable is called;
+// games without one keep the placeholder-executable path.
+const activityReporter = new ActivityReporter({ logger: console });
+activityReporter.on('change', snapshot => sendToWindow('launcher/activityStatus', snapshot));
+
+function sendToWindow(channel, payload) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.webContents.send(channel, payload);
+}
+
+async function findLibraryEntry(game) {
+  try {
+    const list = await readMyGamesList(getUserDataPaths());
+    const appId = String(game?.appId || '');
+    const exe = String(game?.exe || '');
+    return (Array.isArray(list) ? list : []).find(entry =>
+      String(entry?.appId || '') === appId && String(entry?.exe || '') === exe) || null;
+  } catch {
+    return null;
+  }
+}
+
+async function startActivityReporting(gameKey, record) {
+  const game = record?.game || {};
+  const entry = await findLibraryEntry(game);
+
+  if (!databaseCache.loaded) {
+    try {
+      await loadDatabaseCache(getUserDataPaths().gameListPath);
+    } catch {
+      // The catalog index is a convenience; a missing one only costs name matching.
+    }
+  }
+
+  const resolved = resolveActivityAppId(
+    {
+      appId: game.appId,
+      manualAppId: entry?.manualAppId,
+      name: entry?.name || game.name
+    },
+    databaseCache.appIdIndex
+  );
+
+  if (!resolved.appId) {
+    await activityReporter.stop(gameKey);
+    return;
+  }
+
+  activityReporter.report(gameKey, {
+    appId: resolved.appId,
+    source: resolved.source,
+    name: entry?.name || game.name || '',
+    startedAt: record?.startedAt,
+    pid: process.pid
+  });
+}
+
 let pendingUpdateInfo = null;
 let registryWriteQueue = Promise.resolve();
 let allowWindowClose = false;
@@ -461,6 +553,10 @@ async function restoreRunningGames() {
   }
 
   if (changed) await persistRunningGames();
+
+  for (const [gameKey, record] of runningProcesses) {
+    void startActivityReporting(gameKey, record).catch(() => {});
+  }
 }
 
 async function stopOneGame(gameKey, record) {
@@ -471,6 +567,7 @@ async function stopOneGame(gameKey, record) {
       const processInfo = await getWindowsProcessExecutablePath(pid);
       if (processInfo.status === 'missing') {
         if (runningProcesses.get(gameKey) === record) runningProcesses.delete(gameKey);
+        await activityReporter.stop(gameKey);
         await persistRunningGames();
         return true;
       }
@@ -495,6 +592,7 @@ async function stopOneGame(gameKey, record) {
   }
 
   if (runningProcesses.get(gameKey) === record) runningProcesses.delete(gameKey);
+  await activityReporter.stop(gameKey);
   await persistRunningGames();
   return true;
 }
@@ -542,7 +640,7 @@ async function maybeCheckForUpdates() {
 
   autoUpdater.autoDownload = false;
   autoUpdater.autoInstallOnAppQuit = true;
-  mainWindow?.webContents.send('update/status', { state: 'checking' });
+  sendToWindow('update/status', { state: 'checking' });
 
   autoUpdater.on('update-available', (info) => {
     // No persisted dismissal: if the user picks "remind later", the update
@@ -555,23 +653,23 @@ async function maybeCheckForUpdates() {
       releaseNotes: coerceReleaseNotesToText(info?.releaseNotes)
     };
 
-    mainWindow?.webContents.send('update/available', payload);
-    mainWindow?.webContents.send('update/status', { state: 'available', version: payload.version });
+    sendToWindow('update/available', payload);
+    sendToWindow('update/status', { state: 'available', version: payload.version });
   });
 
   autoUpdater.on('update-not-available', () => {
     pendingUpdateInfo = null;
-    mainWindow?.webContents.send('update/status', { state: 'current', version: app.getVersion() });
+    sendToWindow('update/status', { state: 'current', version: app.getVersion() });
   });
 
   autoUpdater.on('error', (err) => {
     const message = String(err?.message || err || 'Unknown error');
-    mainWindow?.webContents.send('update/status', { state: 'error', message });
-    mainWindow?.webContents.send('update/error', { message });
+    sendToWindow('update/status', { state: 'error', message });
+    sendToWindow('update/error', { message });
   });
 
   autoUpdater.on('download-progress', (progress) => {
-    mainWindow?.webContents.send('update/progress', {
+    sendToWindow('update/progress', {
       percent: Number(progress?.percent) || 0,
       transferred: Number(progress?.transferred) || 0,
       total: Number(progress?.total) || 0,
@@ -580,15 +678,15 @@ async function maybeCheckForUpdates() {
   });
 
   autoUpdater.on('update-downloaded', () => {
-    mainWindow?.webContents.send('update/downloaded');
+    sendToWindow('update/downloaded');
   });
 
   try {
     await autoUpdater.checkForUpdates();
   } catch (e) {
     const message = String(e?.message || e || 'Unknown error');
-    mainWindow?.webContents.send('update/status', { state: 'error', message });
-    mainWindow?.webContents.send('update/error', { message });
+    sendToWindow('update/status', { state: 'error', message });
+    sendToWindow('update/error', { message });
   }
 }
 
@@ -626,8 +724,8 @@ async function createWindow() {
         type: 'warning',
         title: arabic ? 'جلسات ألعاب قيد التشغيل' : 'Game sessions are running',
         message: arabic
-          ? 'هناك جلسات ألعاب وهمية ما زالت تعمل. ماذا تريد أن يحدث عند إغلاق المشغّل؟'
-          : 'Fake game sessions are still running. Choose what should happen when the launcher closes.',
+          ? 'هناك جلسات ألعاب وهمية ما زالت تعمل. ماذا تريد أن يحدث عند إغلاق المشغّل؟\n\nالألعاب اللي بتظهر على ديسكورد عن طريق الاتصال المباشر بس هتختفي منه بعد إغلاق المشغّل.'
+          : 'Fake game sessions are still running. Choose what should happen when the launcher closes.\n\nGames that only appear in Discord through the launcher connection stop showing there once it closes.',
         buttons: arabic
           ? ['اتركها تعمل وأغلق', 'أوقف الألعاب وأغلق', 'إلغاء']
           : ['Keep running and close', 'Stop games and close', 'Cancel'],
@@ -746,6 +844,11 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
 
+app.on('before-quit', () => {
+  // Drop the reported activities so Discord does not keep showing a game.
+  void activityReporter.stopAll().catch(() => {});
+});
+
 ipcMain.handle('app/window/minimize', () => {
   mainWindow?.minimize();
 });
@@ -777,6 +880,38 @@ ipcMain.handle('launcher/syncGameList', async () => {
 });
 
 ipcMain.handle('launcher/getRunningGames', () => getRunningGamesForUi());
+
+ipcMain.handle('launcher/getActivityStatus', () => activityReporter.snapshot());
+
+ipcMain.handle('launcher/setManualAppId', async (_evt, { appId, exe, manualAppId } = {}) => {
+  const paths = getUserDataPaths();
+  const list = await readMyGamesList(paths);
+  const safeList = Array.isArray(list) ? list : [];
+  const target = safeList.find(entry =>
+    String(entry?.appId || '') === String(appId || '') && String(entry?.exe || '') === String(exe || ''));
+
+  if (!target) return { ok: false, error: 'Game not found in library.' };
+
+  const raw = String(manualAppId ?? '').trim();
+  if (raw) {
+    const normalized = normalizeAppId(raw);
+    if (!normalized) return { ok: false, error: 'invalid-app-id' };
+    target.manualAppId = normalized;
+  } else {
+    delete target.manualAppId;
+  }
+
+  await writeJson(paths.myGamesPath, safeList);
+
+  const gameKey = makeGameKey(target);
+  const record = gameKey ? runningProcesses.get(gameKey) : null;
+  if (record) {
+    await activityReporter.stop(gameKey);
+    void startActivityReporting(gameKey, record).catch(() => {});
+  }
+
+  return { ok: true, entry: target };
+});
 
 ipcMain.handle('launcher/getDatabaseGames', async (_evt, { filter, offset, limit } = {}) => {
   const paths = getUserDataPaths();
@@ -1011,9 +1146,10 @@ ipcMain.handle('launcher/launchGame', async (_evt, game) => {
       finished = true;
       if (runningProcesses.get(gameKey) === record) {
         runningProcesses.delete(gameKey);
+        void activityReporter.stop(gameKey).catch(() => {});
         void persistRunningGames().catch(error => console.error('Could not save running-game state:', error));
       }
-      mainWindow?.webContents.send('launcher/gameExited', {
+      sendToWindow('launcher/gameExited', {
         gameKey,
         appId: record.game.appId,
         exe: record.game.exe,
@@ -1036,6 +1172,9 @@ ipcMain.handle('launcher/launchGame', async (_evt, game) => {
 
     proc.unref();
     await persistRunningGames();
+    void startActivityReporting(gameKey, record).catch(error => {
+      console.error('Could not report the game activity to Discord:', error);
+    });
     return { ok: true, exePath: destExePath, gameKey };
   } catch (error) {
     return { ok: false, error: String(error?.message || error || 'Could not start the game process.') };

@@ -31,7 +31,7 @@
         </div>
         <button class="btn-add-game" id="openAddModalBtn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px;"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-          Add Game
+          <span id="addGameBtnText">Add Game</span>
         </button>
         <button class="btn-add-game refresh-btn" id="refreshBtn" title="Refresh game database">↻ Refresh Database</button>
       </div>
@@ -97,6 +97,10 @@
               <div class="details-item">
                 <div class="details-label" id="detailRunningLabel">Running</div>
                 <div class="details-value" id="detailRunning">—</div>
+              </div>
+              <div class="details-item details-item--wide">
+                <div class="details-label" id="detailActivityLabel">Discord Activity</div>
+                <div class="details-value" id="detailActivity">—</div>
               </div>
             </div>
           </div>
@@ -201,6 +205,25 @@
         <div style="display:flex; gap:10px; justify-content:flex-end; margin-top: 12px;">
           <button class="btn-add-game" id="updateRemindBtn" style="width:auto; padding:10px 14px;">Remind me later</button>
           <button class="btn-main" id="updateInstallBtn" style="height:auto; padding:10px 18px;">Install update</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="appIdModal" style="display:none;">
+    <div class="modal-container" style="width: 520px;">
+      <div class="modal-header">
+        <span id="appIdModalTitle">Discord App ID</span>
+        <svg style="cursor:pointer;" id="closeAppIdModalBtn" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </div>
+      <div class="modal-body">
+        <div id="appIdModalGame" style="color: var(--text-normal); font-weight: 600; margin-bottom: 6px;"></div>
+        <div id="appIdModalHint" style="color: var(--text-muted); font-size: 13px; line-height: 1.4; margin-bottom: 12px;"></div>
+        <input class="search-input" id="appIdInput" placeholder="123456789012345678" style="margin-bottom: 6px; padding-left: 12px;" />
+        <div id="appIdError" style="color: #f04747; font-size: 12px; min-height: 16px; margin-bottom: 12px;"></div>
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+          <button class="btn-main" style="width: auto; flex: 0 0 auto; min-width: 120px; justify-content: center; background-color: transparent; border: 1px solid var(--text-muted); color: var(--text-normal);" id="appIdCancelBtn">Cancel</button>
+          <button class="btn-add-game" style="width: auto; flex: 0 0 auto; min-width: 120px; padding: 12px 22px;" id="appIdSaveBtn">Save</button>
         </div>
       </div>
     </div>

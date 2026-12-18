@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('launcherApi', {
   getDatabaseGames: (filter, offset, limit) => ipcRenderer.invoke('launcher/getDatabaseGames', { filter, offset, limit }),
   getMyGames: () => ipcRenderer.invoke('launcher/getMyGames'),
   getRunningGames: () => ipcRenderer.invoke('launcher/getRunningGames'),
+  getActivityStatus: () => ipcRenderer.invoke('launcher/getActivityStatus'),
+  setManualAppId: (appId, exe, manualAppId) => ipcRenderer.invoke('launcher/setManualAppId', { appId, exe, manualAppId }),
   addGame: (game) => ipcRenderer.invoke('launcher/addGame', game),
   toggleFavorite: (appId, exe) => ipcRenderer.invoke('launcher/toggleFavorite', { appId, exe }),
   deleteGame: (appId, exe) => ipcRenderer.invoke('launcher/deleteGame', { appId, exe }),
@@ -26,6 +28,10 @@ contextBridge.exposeInMainWorld('launcherApi', {
   stopGame: (game) => ipcRenderer.invoke('launcher/stopGame', game),
 
   // Events
+  onActivityStatus: (handler) => {
+    ipcRenderer.removeAllListeners('launcher/activityStatus');
+    ipcRenderer.on('launcher/activityStatus', (_evt, payload) => handler(payload));
+  },
   onGameExited: (handler) => {
     ipcRenderer.removeAllListeners('launcher/gameExited');
     ipcRenderer.on('launcher/gameExited', (_evt, payload) => handler(payload));

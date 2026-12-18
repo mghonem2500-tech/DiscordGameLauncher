@@ -1,7 +1,7 @@
 {
   "name": "medo-game-launcher",
   "private": true,
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Premium Discord Activity Launcher",
   "author": "mghonem2500-tech",
   "repository": {
@@ -15,7 +15,7 @@
     "dev": "electron .",
     "sync:gamelist": "node ./scripts/sync-gamelist.js",
     "test": "node --test",
-    "check": "node --check src/main.js && node --check src/preload.js && node --check src/game-list.js && node --check src/persistence.js && node --check src/renderer/renderer.js && node --check scripts/sync-gamelist.js && node --check scripts/validate-package.js && npm test",
+    "check": "node --check src/main.js && node --check src/preload.js && node --check src/game-list.js && node --check src/persistence.js && node --check src/search.js && node --check src/discord-ipc.js && node --check src/activity.js && node --check src/renderer/renderer.js && node --check scripts/sync-gamelist.js && node --check scripts/validate-package.js && npm test",
     "validate:template": "node ./scripts/validate-package.js",
     "validate:package": "node ./scripts/validate-package.js --packaged",
     "build:dummy": "dotnet build ../src/DummyGame/DummyGame.csproj -c Release",
